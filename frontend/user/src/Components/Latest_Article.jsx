@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import './Latest_Article.css'
 import { Link, useLocation } from 'react-router'
 import PaginationBtn from './PaginationBtn';
+import { trackArticleView } from '../utils/articleTracking';
 
 const Latest_Article = () => {
     const [articles, setArticles] = useState([]);
@@ -37,6 +38,21 @@ const Latest_Article = () => {
     const shouldShowPagination = isArticlePage && articles.length > articlesPerPage;
     const shouldShowViewAllButton = !isArticlePage;
 
+    const incrementArticleViewCount = (articleId) => {
+        setArticles((prevArticles) => prevArticles.map((item) => {
+            if (Number(item.id) !== Number(articleId)) {
+                return item;
+            }
+
+            const nextCount = Number(item.view_count ?? item.views ?? 0) + 1;
+            return {
+                ...item,
+                view_count: nextCount,
+                views: nextCount,
+            };
+        }));
+    };
+
     useEffect(() => {
         if (currentPage > totalPages) {
             setCurrentPage(totalPages);
@@ -55,18 +71,26 @@ const Latest_Article = () => {
 
                 <div className="articles-grid">
                     {visibleArticles.map((article) => (
-                        <Link to={`/articles/${article.id}`} key={article.id} className="articles-box">
+                        <Link
+                            to={`/articles/${article.id}`}
+                            key={article.id}
+                            className="articles-box"
+                            onClick={async () => {
+                                const wasTracked = await trackArticleView(article.id);
+                                if (wasTracked) {
+                                    incrementArticleViewCount(article.id);
+                                }
+                            }}
+                        >
                             <div className="article-card">
                                 <h3>{article.title}</h3>
                                 <p className="authors">{article.authors}</p>
                                 <strong className="authors">{article.volume_label}</strong>
-                                <p className="authors">DOI: {article.doi}</p>
 
                                 <div className="meta-row">
-                                    <span>Page 101 {article.pages}</span>
-                                    <span>👁️ {article.view_count} views</span>
-                                    <p className="authors">{article.date_approved}</p>
-
+                                    <p className="authors">DOI: {article.doi}</p>
+                                    <p className="authors">{article.pages || "Page 101"}</p>
+                                    <p className="authors">👁️ views {article.view_count}</p>
                                 </div>
                             </div>
                         </Link>
